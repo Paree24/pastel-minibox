@@ -93,7 +93,7 @@ void PianoRoll::zoomRows (int delta)
         rowOffset = std::clamp (rowOffset, 0, std::max (0, (int) rowNotes.size() - rowsInView()));
         if (! rowNotes.empty()) topNote = rowNotes[(size_t) rowOffset];
     }
-    topNote = std::clamp (topNote, rows() - 1, 127);
+    topNote = std::clamp (topNote, Scales::kLowestNote + rows() - 1, 127);
     repaint();
 }
 
@@ -199,16 +199,16 @@ void PianoRoll::buildRows()
         int lo = 127, hi = 0;
         forEachNote (tr, [&] (const NoteRef&, const NoteData& d) { used[(size_t) d.note] = true; lo = std::min (lo, d.note); hi = std::max (hi, d.note); });
         // an empty track: without Scale, an octave around the last note played (with Scale its rows are there already)
-        if (lo > hi && ! ctx.rollSettings.scale) { lo = std::max (0, ctx.lastNote[(size_t) ctx.focusTrack()] - 6); hi = std::min (127, lo + 12); for (int n = lo; n <= hi; ++n) used[(size_t) n] = true; }
+        if (lo > hi && ! ctx.rollSettings.scale) { lo = std::max (Scales::kLowestNote, ctx.lastNote[(size_t) ctx.focusTrack()] - 6); hi = std::min (127, lo + 12); for (int n = lo; n <= hi; ++n) used[(size_t) n] = true; }
         for (int n = 0; n < 128; ++n) stickyRows[(size_t) n] = stickyRows[(size_t) n] || used[(size_t) n];
-        for (int n = 127; n >= 0; --n)
+        for (int n = 127; n >= Scales::kLowestNote; --n)
             if (stickyRows[(size_t) n] || (ctx.rollSettings.scale && pcs[(size_t) (n % 12)])) rowNotes.push_back (n);
         rowOffset = 0;
         while (rowOffset < (int) rowNotes.size() - 1 && rowNotes[(size_t) rowOffset] > topNote) ++rowOffset;
         rowOffset = std::clamp (rowOffset, 0, std::max (0, (int) rowNotes.size() - rowsInView()));   // the last screen stays full
         return;
     }
-    topNote = std::clamp (topNote, rows() - 1, 127);
+    topNote = std::clamp (topNote, Scales::kLowestNote + rows() - 1, 127);
     if (sc.lock)
     {
         // scale lock: only the scale's notes are rows (plus any note already in the track that is off the scale)
@@ -216,13 +216,13 @@ void PianoRoll::buildRows()
         const auto& tr = track();
         forEachNote (tr, [&] (const NoteRef&, const NoteData& d) { used[(size_t) d.note] = true; });
         for (int n = 0; n < 128; ++n) stickyRows[(size_t) n] = stickyRows[(size_t) n] || used[(size_t) n];
-        for (int n = 127; n >= 0; --n) if (pcs[(size_t) (n % 12)] || stickyRows[(size_t) n]) rowNotes.push_back (n);
+        for (int n = 127; n >= Scales::kLowestNote; --n) if (pcs[(size_t) (n % 12)] || stickyRows[(size_t) n]) rowNotes.push_back (n);
         rowOffset = 0;
         while (rowOffset < (int) rowNotes.size() - 1 && rowNotes[(size_t) rowOffset] > topNote) ++rowOffset;
         rowOffset = std::clamp (rowOffset, 0, std::max (0, (int) rowNotes.size() - rows()));
         return;
     }
-    for (int n = 127; n >= 0; --n) rowNotes.push_back (n);
+    for (int n = 127; n >= Scales::kLowestNote; --n) rowNotes.push_back (n);
     rowOffset = 127 - topNote;
 }
 
@@ -378,7 +378,7 @@ PianoRoll::NoteRef PianoRoll::place (Track& tr, const NoteData& n)
     {
         // a clip takes the note as it is
         ClipNote c;
-        c.start = tick; c.length = std::clamp (n.len, 1, total * sT * 4); c.note = (uint8_t) std::clamp (n.note, 0, 127);
+        c.start = tick; c.length = std::clamp (n.len, 1, total * sT * 4); c.note = (uint8_t) std::clamp (n.note, Scales::kLowestNote, 127);
         c.vel = (uint8_t) std::clamp (n.vel, 1, 127); c.muted = n.muted; c.locked = n.locked; c.flags = (uint8_t) (n.flags & (kAccentFlag | kSlideFlag));
         return { (int) tr.addClipNote (c), c.note };
     }
@@ -993,7 +993,7 @@ void PianoRoll::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWhee
         rowOffset = std::clamp (rowOffset - dir * 2, 0, std::max (0, (int) rowNotes.size() - rowsInView()));
         if (! rowNotes.empty()) topNote = rowNotes[(size_t) rowOffset];
     }
-    else topNote = juce::jlimit (rows() - 1, 127, topNote + dir * 2);
+    else topNote = juce::jlimit (Scales::kLowestNote + rows() - 1, 127, topNote + dir * 2);
     repaint();
 }
 
@@ -1018,9 +1018,9 @@ void PianoRoll::applyMove (int dTicks, int dPitch, bool copy, bool semitones)
     // by rows (scale lock, fold): each note moves the same number of rows, so it stays on shown pitches
     auto moved = [&] (int note)
     {
-        if (semitones || ! rowsSkipPitches() || dPitch == 0) return std::clamp (note + dPitch, 0, 127);
+        if (semitones || ! rowsSkipPitches() || dPitch == 0) return std::clamp (note + dPitch, Scales::kLowestNote, 127);
         const auto it = std::find (rowNotes.begin(), rowNotes.end(), note);
-        if (it == rowNotes.end()) return std::clamp (note + dPitch, 0, 127);
+        if (it == rowNotes.end()) return std::clamp (note + dPitch, Scales::kLowestNote, 127);
         const int idx = std::clamp ((int) (it - rowNotes.begin()) - dPitch, 0, (int) rowNotes.size() - 1);   // rows run high to low
         return rowNotes[(size_t) idx];
     };
@@ -1219,7 +1219,7 @@ void PianoRoll::duplicate()
 void PianoRoll::transpose (int semis)
 {
     auto n = takeTargets();
-    for (auto& x : n) x.note = std::clamp (x.note + semis, 0, 127);
+    for (auto& x : n) x.note = std::clamp (x.note + semis, Scales::kLowestNote, 127);
     put (n);
 }
 
@@ -1235,7 +1235,7 @@ void PianoRoll::transposeBy (int dir, bool octave)
     {
         int m = x.note;
         do m += dir; while (m > 0 && m < 127 && ! pcs[(size_t) (m % 12)]);
-        x.note = std::clamp (m, 0, 127);
+        x.note = std::clamp (m, Scales::kLowestNote, 127);
     }
     put (n);
 }
@@ -1337,7 +1337,7 @@ void PianoRoll::chordInvert (bool up)
     {
         if (gr.size() < 2) continue;
         auto& x = n[up ? gr.front() : gr.back()];
-        x.note = std::clamp (x.note + (up ? 12 : -12), 0, 127);
+        x.note = std::clamp (x.note + (up ? 12 : -12), Scales::kLowestNote, 127);
     }
     put (n);
 }
@@ -1391,7 +1391,7 @@ void PianoRoll::fitNotes (bool selectionOnly)
     if (! ctx.rollSettings.fold)
     {
         ctx.rollSettings.rows = std::clamp (phi - plo + 3, 8, 48);
-        topNote = std::clamp (phi + 1, rows() - 1, 127);
+        topNote = std::clamp (phi + 1, Scales::kLowestNote + rows() - 1, 127);
     }
     repaint();
 }
@@ -1654,7 +1654,7 @@ bool PianoRoll::cursorKey (const juce::KeyPress& k)
         if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey)
         {
             const int dir = code == juce::KeyPress::upKey ? 1 : -1;
-            if (mods.isShiftDown()) c.note = std::clamp (c.note + dir * 12, 0, 127);
+            if (mods.isShiftDown()) c.note = std::clamp (c.note + dir * 12, Scales::kLowestNote, 127);
             else if (ctx.engine.project().scale.lock || ctx.rollSettings.fold)
             {
                 // the next row (scale lock / fold show only some pitches)
@@ -1663,7 +1663,7 @@ bool PianoRoll::cursorKey (const juce::KeyPress& k)
                 const auto i = (int) (it - rowNotes.begin()) - dir;
                 if (i >= 0 && i < (int) rowNotes.size()) c.note = rowNotes[(size_t) i];
             }
-            else c.note = std::clamp (c.note + dir, 0, 127);
+            else c.note = std::clamp (c.note + dir, Scales::kLowestNote, 127);
         }
         if (c.step < firstStep()) setFirstStep (c.step);
         else if (c.step >= firstStep() + visibleSteps()) setFirstStep (c.step - visibleSteps() + 1);

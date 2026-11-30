@@ -22,7 +22,9 @@ Each track of a pattern holds **one** kind of sequence:
 - **Step grid** (synth steps, both apps; seq/StepGrid.h, mockups/png/synthseq_option_a.png in minibox-android): the drum
   sequencer's shape for synths. Steps against the scale's seven notes; modes **Notes** (click / tap a cell: that note
   on or off; a drag paints along the row or column; a mono synth replaces, a poly one builds chords), **Length** (drag a
-  note's end: whole steps), **Octave** (an octave sequencer: each step's octave 0-8, counted from the scale's root;
+  note's end: whole steps; one step is the usual ¾ gate, a longer note holds to the end of its last step, so a note
+  stretched to the bar line reaches it. A note carries on over the bar line: on the next bar or page, drag in its
+  column to stretch it further), **Octave** (an octave sequencer: each step's octave 0-8, counted from the scale's root;
   ‹ All › shifts every step), **Accent**, **Glide** (click or paint over the notes). A new note takes the line's
   octave. A note off the scale sits on the degree below, outlined. Right-click (desktop) / long-press (phone): the
   step's chord and settings. The lanes under the desktop grid: velocity, chance, ratchet, condition, lock.
@@ -99,7 +101,7 @@ other tracks, drum grid and step views, macro automation lanes, channel pressure
 ### Added (2026-10-24)
 | Item | Status |
 |---|---|
-| Live recording grows the pattern | done: in Extend (the default; Overdub off) the pattern never loops back while recording: at its end it gets another bar (the other tracks repeat into it) and the take goes on. A take runs from Play (or record on) to Stop (or record off); when it ends the pattern is the bars its notes reach (two one-bar chords: 2 bars), never shorter than before, so a take with nothing new drops every bar it added. Count-in is on by default. With Overdub the pattern loops and layers |
+| Live recording grows the pattern | done: Overdub (the default since 2026-11-30) loops the pattern and layers each pass. In Extend the pattern never loops back while recording: at its end it gets another bar (the other tracks repeat into it) and the take goes on. A take runs from Play (or record on) to Stop (or record off); when it ends the pattern is the bars its notes reach (two one-bar chords: 2 bars), never shorter than before, so a take with nothing new drops every bar it added. A take on a track that held nothing, whose first note came just past the pattern's end, moves back to start in bar 1 (by whole pattern lengths: the grown bars repeat the pattern). Count-in is on by default. Projects save the choice as "extend"; older ones (whose "overdub" was the old default) now loop |
 | Motion recording | done: a knob turned while recording (editor parameters, rack macros, mapped controllers) writes the steps it passes as locks (step tracks) or the macro's lane (piano-roll tracks); recording never erases notes |
 | Scale change moves the notes | done: a new root or scale in the Play drawer transposes every melodic note of every pattern (steps and clips; drums stay). A new root shifts by the nearer interval (C → F up a fourth, F → C down a fourth); a new mode keeps each note's degree (C Phrygian's D♭ becomes C Minor's D; an off-scale note keeps its distance from the degree below); both at once do both (C Phrygian → F Minor); scales with a different number of notes snap to the nearest note. Chromatic, before or after, changes nothing. One undo step restores every pattern |
 | Transpose buttons | done: the roll toolbar's -12 / -1 / +1 / +12 (the selection, or every note; ±1 is a scale step under scale lock); the keyboard labels the scale's root when a scale is in use |

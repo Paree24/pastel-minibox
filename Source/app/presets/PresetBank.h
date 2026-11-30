@@ -30,6 +30,10 @@ void rescan();
 bool apply (DeviceProcessor&, const PresetInfo&, bool syncSamples = false);
 /** The first factory preset: the sound of a new slot or plugin tab. */
 void loadDefault (DeviceProcessor&, bool syncSamples = false);
+/** A new sound in the device's own style: two factory sounds of one family (most often the current sound's) blended
+    at random and nudged a little. Pitch, the level and what belongs to the loaded samples stay; a drum kit draws each
+    part from its own pair of kits. Named "Random <Family>". False when the device has no factory sounds. */
+bool randomize (DeviceProcessor&, uint32_t seed);
 /** The factory entry the device's current preset came from, if any. */
 const PresetInfo* findFactory (const DeviceProcessor&);
 

@@ -269,6 +269,17 @@ void saveIcon (G& g, float cx, float cy, float size, juce::Colour c)
     stroke (g, p, c, 1.6f);
 }
 
+/** A die showing five: Randomize. */
+void diceIcon (G& g, float cx, float cy, float size, juce::Colour c)
+{
+    const float h = size / 2;
+    juce::Path p; p.addRoundedRectangle (cx - h, cy - h, size, size, size * 0.22f);
+    stroke (g, p, c, 1.6f);
+    g.setColour (c);
+    const float r = size * 0.09f, o = h * 0.48f;
+    for (auto [x, y] : { std::pair { -o, -o }, { o, -o }, { 0.0f, 0.0f }, { -o, o }, { o, o } }) g.fillEllipse (cx + x - r, cy + y - r, 2 * r, 2 * r);
+}
+
 void newIcon (G& g, float cx, float cy, float size, juce::Colour c)
 {
     const float h = size / 2;

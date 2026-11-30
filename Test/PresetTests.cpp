@@ -467,3 +467,39 @@ MB_TEST (tool_preset_audit)
     std::printf ("    %d presets don't match their description\n", bad);
     ctx.check (true, "audit");
 }
+
+/** Randomize: every device makes sounds in its own style that play at a sensible level (a sampler's level stays: it
+    belongs to the sample); the same seed makes the same sound. */
+MB_TEST (presets_randomize_every_device)
+{
+    for (int t = 0; t < (int) DeviceType::Count; ++t)
+    {
+        const auto type = (DeviceType) t;
+        int quiet = 0, n = 0;
+        float lo = 99.0f, hi = -99.0f;
+        for (uint32_t seed = 1; seed <= 24; ++seed)
+        {
+            auto d = createDevice (type);
+            presets::loadDefault (*d, true);
+            d->set ("level", d->params()[d->params().indexOf ("level")].def * 0.9f);
+            const float level = d->get ("level");
+            ctx.check (presets::randomize (*d, seed), deviceTypeName (type) + " randomizes");
+            ctx.check (d->presetName.startsWith ("Random "), deviceTypeName (type) + " named " + d->presetName);
+            if (type == DeviceType::Sampler) ctx.check (d->get ("level") == level, deviceTypeName (type) + " keeps its level (the sample's)");
+            auto e = createDevice (type);
+            presets::loadDefault (*e, true);
+            e->set ("level", level);
+            presets::randomize (*e, seed);
+            bool same = true;
+            for (int i = 0; i < d->params().size(); ++i) same = same && d->get (i) == e->get (i);
+            ctx.check (same, deviceTypeName (type) + " seed " + juce::String (seed) + " repeats");
+            const auto fp = render (*d, isDrumDevice (type));
+            ctx.check (fp.finite && fp.peak < 1.6f, deviceTypeName (type) + " seed " + juce::String (seed) + " peak " + juce::String (fp.peak, 2));
+            const float lv = std::max (fp.loudDb, dsp::gainToDb (fp.peak) - 12.0f);
+            lo = std::min (lo, lv); hi = std::max (hi, lv); ++n;
+            if (lv < -30.0f) ++quiet;
+        }
+        std::printf ("    %-13s %d sounds, %.1f … %.1f dB, %d quiet\n", deviceTypeName (type).toRawUTF8(), n, lo, hi, quiet);
+        ctx.check (quiet <= 1, deviceTypeName (type) + ": " + juce::String (quiet) + " random sounds too quiet");
+    }
+}

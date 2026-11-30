@@ -358,7 +358,7 @@ struct Project
     int switchQuantize = 0;          // 0 = Bar, 1 = Pattern end, 2 = Immediate
     bool perform = false;            // performance mode: a picked pattern starts when the playing one ends
     float recordQuantize = 1.0f;     // 0–1 strength
-    bool overdub = false;             // live recording: off = Replace (and a take longer than the pattern grows it); on = layer
+    bool overdub = true;              // live recording: on (the default) = the pattern loops and each pass layers; off = Extend (the pattern grows while recording)
     int recordMode = 0;              // 0 Live (real time), 1 Step (notes and chords written at the step cursor)
     int stepLength = 0;              // step input length: 0 = 1 step, 1 = 2, 2 = 4, 3 = 8
     bool channelPerTrack = false;    // MIDI channels 1–8 play tracks 1–8 (otherwise every channel plays the selected track)

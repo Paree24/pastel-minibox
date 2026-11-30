@@ -11,7 +11,7 @@ the amp envelope. After the notes come the instrument's distortion, the mono low
 
 - **Oscillators A and B.** A table (64 built in) and a position through it (16 frames, crossfaded), octave, semitone,
   fine, start phase (the oscillators restart on each new note, for a consistent attack) and level.
-- **Osc B's modulation from A.** *Sync* restarts B with every cycle of A, and Mod raises B's pitch up to three octaves.
+- **Osc B's modulation from A** (the Mode knob beside Mod): *Sync* restarts B with every cycle of A, and Mod raises B's pitch up to three octaves.
   *FM* lets A modulate B's phase, with Mod as the index. *Ring* multiplies B by A, with Mod as the mix.
 - **Sub.** A sine or triangle at the note's pitch (0 oct, what a low bass note wants) or one or two octaves under it.
   It is always in the middle and never part of the unison.
@@ -63,6 +63,13 @@ the host.
 **Randomize** (on the phone: the die) sets new values within musical ranges: the sub stays solid and the level stays
 where it was. The scope can be everything, the oscillators, filter and envelopes, modulation, or distortion and
 unison. On the phone, long-press the die to choose the scope.
+
+Every other instrument has a die too (beside the preset name, both apps): it blends two factory sounds of one family,
+most often the current sound's family, at a random point between them, and nudges the result a little. Pitch, tuning
+and FM ratios come whole from one of the two (a blend of two tunings is out of tune), and so do switches such as an
+engine or an algorithm, the second sound sharing them. A drum kit draws each part from its own pair of kits. A
+sampler's sample and what belongs to it (start, loop, tuning, its level) stay. The sound is named "Random <family>"
+(see presets::randomize in app/presets/PresetBank.cpp).
 
 ## Step locks
 

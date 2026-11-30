@@ -262,6 +262,7 @@ MB_TEST (record_held_note_survives_the_loop)
 MB_TEST (record_two_bar_chord_plays_back)
 {
     Rig rig (1);
+    rig.e.project().overdub = false;   // Extend: the take grows the pattern
     rig.e.setRecord (true);
     rig.e.play();
     rig.runTo (0.1);
@@ -355,6 +356,7 @@ MB_TEST (clip_chord_filling_pattern_sounds_every_pass)
 MB_TEST (record_chord_pad_held_two_bars)
 {
     Rig rig (1);
+    rig.e.project().overdub = false;   // Extend
     rig.e.project().patterns[0].slots[1].play.chordOn = true;
     rig.e.setRecord (true);
     rig.e.play();
@@ -1187,7 +1189,7 @@ MB_TEST (record_live_grows_pattern)
     {
         Rig rig (1);
         auto& p = rig.e.project();
-        ctx.check (! p.overdub, "Overdub is off by default");
+        ctx.check (p.overdub, "Overdub (looping) is on by default");
         p.overdub = overdub;
         auto drums = std::make_unique<ProbeDevice> (8);
         rig.e.setDevice (0, 0, std::move (drums));
@@ -1259,6 +1261,7 @@ MB_TEST (record_two_chords_like_the_app)
         e.setDevice (0, 1, std::move (dev));
         e.focusTrack = 1;
         e.project().countIn = countIn;
+        e.project().overdub = false;   // Extend
         std::vector<float> l (512), r (512);
         double samples = 0;
         int sinceUi = 0;
@@ -1308,6 +1311,7 @@ MB_TEST (record_chords_after_count_in)
         e.setDevice (0, 1, createDevice (DeviceType::Acid));
         e.focusTrack = 1;
         auto& p = e.project();
+        p.overdub = false;   // Extend
         ctx.check (p.countIn, "count-in is on by default");
         std::vector<float> l (512), r (512);
         double samples = 0; int sinceUi = 0;
@@ -1521,6 +1525,7 @@ MB_TEST (record_doubling_copies_pre_take_content)
 {
     Rig rig (1);
     auto& p = rig.e.project();
+    p.overdub = false;   // Extend
     auto& tr = rig.track();
     const int st = rig.stepT();
     tr.pianoRoll = true;
@@ -1958,6 +1963,8 @@ MB_TEST (step_grid_shared)
     ctx.check (! stepgrid::toggle (st, 4, 0, sc, false) && st.noteCount == 1, "tap again: off");
     stepgrid::setLengthSteps (st, 1);
     ctx.check (st.len[0] == 96 && stepgrid::lengthSteps (st) == 1, "1 step: the usual gate");
+    stepgrid::setLengthSteps (st, 16);
+    ctx.check (st.len[0] == 16 * 128 && stepgrid::lengthSteps (st) == 16, "a note stretched over a bar reaches the bar line");
 }
 
 /** Steps ↔ piano roll both ways: steps → clip → steps comes back the same (a chord, a long note, an offset, a mute);
@@ -2024,4 +2031,68 @@ MB_TEST (arpeggiate_written_notes)
     ps.arpMode = 0; ps.arpOct = 1;
     out = arp::arpeggiate (chord, ps, kPPQ, kPPQ / 16);
     ctx.check (out.size() == 16 && out[3].note == 72 && out[5].note == 79 && out[6].note == 60, "2 octaves: C E G C' E' G' C");
+}
+
+/** Recording on a phone-like rig (small blocks, the UI applying the take): after every note of a take is deleted,
+    the next take lands where it is played; looping (the default) layers each pass on the same bars; and in Extend a
+    take on an empty track that began just past the pattern's end starts in bar 1, not bar 2. */
+MB_TEST (record_after_delete_and_extend_starts_at_bar_1)
+{
+    struct Phone
+    {
+        Engine e;
+        std::vector<float> l = std::vector<float> (192), r = std::vector<float> (192);
+        double samples = 0; int sinceUi = 0;
+        const double stepLen = 48000.0 * 60.0 / 120.0 / 4.0;
+        Phone() { e.prepare (48000.0, 192); e.setDevice (0, 1, createDevice (DeviceType::Wavetable)); e.focusTrack = 1; e.project().countIn = false; }
+        void block (juce::MidiBuffer* m) { e.process (l.data(), r.data(), 192, m); samples += 192; if ((sinceUi += 192) >= 1600) { sinceUi = 0; e.applyRecorded(); } }
+        void at (double base, double steps, int note, bool on)
+        {
+            const double target = base + steps * stepLen;
+            while (samples + 192 <= target) block (nullptr);
+            juce::MidiBuffer m;
+            if (note >= 0) m.addEvent (on ? juce::MidiMessage::noteOn (1, note, (uint8_t) 100) : juce::MidiMessage::noteOff (1, note), (int) (target - samples));
+            block (&m);
+        }
+        void take (std::vector<std::pair<double, int>> notes, double until)
+        {
+            const double base = samples;
+            e.setRecord (true); e.play();
+            for (auto [s, n] : notes) { at (base, s, n, true); at (base, s + 1.5, n, false); }
+            at (base, until, -1, true);
+            e.stop(); block (nullptr); e.setRecord (false); block (nullptr); e.applyRecorded();
+        }
+        double startOf (int note) { for (auto& n : e.project().patterns[0].slots[1].track.clip) if (n.note == note) return n.start / (double) e.project().stepTicks (0); return -1; }
+    };
+    {
+        Phone ph;
+        ph.e.project().patterns[0].lengthBars = 2;
+        ph.take ({ { 0, 60 }, { 4, 62 }, { 20, 64 } }, 30);
+        ph.e.project().patterns[0].slots[1].track.clip.clear();   // the roll: every note deleted
+        ph.take ({ { 0, 72 }, { 4, 74 } }, 14);
+        ctx.check (ph.startOf (72) == 0.0 && ph.startOf (74) == 4.0, "after deleting, the next take lands where it is played ("
+                   + juce::String (ph.startOf (72)) + ", " + juce::String (ph.startOf (74)) + ")");
+    }
+    {
+        Phone ph;   // looping: three passes of a 1-bar pattern, one note a pass
+        ph.take ({ { 2, 60 }, { 18, 62 }, { 34, 64 } }, 46);
+        ctx.check (ph.e.project().patterns[0].lengthBars == 1 && ph.startOf (62) == 2.0 && ph.startOf (64) == 2.0,
+                   "looping: every pass on the same bar (" + juce::String (ph.e.project().patterns[0].lengthBars) + " bars)");
+    }
+    {
+        Phone ph;   // Extend, an empty track: the first note a moment before the loop point, then on through bar 2
+        ph.e.project().overdub = false;
+        ph.take ({ { 15.8, 60 }, { 20, 62 }, { 24, 64 } }, 30);
+        ctx.check (ph.startOf (60) == 0.0 && ph.startOf (62) == 4.0 && ph.startOf (64) == 8.0,
+                   "Extend on an empty track: the take starts in bar 1 (" + juce::String (ph.startOf (60)) + ")");
+        ctx.check (ph.e.project().patterns[0].lengthBars == 1, "and the pattern is the one bar it fills ("
+                   + juce::String (ph.e.project().patterns[0].lengthBars) + ")");
+    }
+    {
+        Phone ph;   // Extend on a track that already plays: the take stays where it was played
+        ph.e.project().overdub = false;
+        ph.e.project().patterns[0].slots[1].track.steps[0].addNote (48, 100, 96);
+        ph.take ({ { 15.8, 60 }, { 20, 62 } }, 30);
+        ctx.check (ph.startOf (62) == 20.0, "Extend over notes: the take stays in bar 2 (" + juce::String (ph.startOf (62)) + ")");
+    }
 }

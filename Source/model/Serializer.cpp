@@ -354,7 +354,7 @@ juce::var projectToJson (const Project& p)
     o->setProperty ("swing", p.swing); o->setProperty ("swingGrid", p.swingGrid); o->setProperty ("countIn", p.countIn);
     o->setProperty ("metronome", p.metronome); o->setProperty ("clickLevel", p.clickLevel);
     o->setProperty ("switchQuantize", p.switchQuantize);
-    o->setProperty ("recordQuantize", p.recordQuantize); o->setProperty ("overdub", p.overdub);
+    o->setProperty ("recordQuantize", p.recordQuantize); o->setProperty ("extend", ! p.overdub);
     o->setProperty ("perform", p.perform);
     o->setProperty ("recordMode", p.recordMode); o->setProperty ("stepLength", p.stepLength);
     o->setProperty ("channelPerTrack", p.channelPerTrack);
@@ -429,7 +429,9 @@ void projectFromJson (Project& p, const juce::var& v)
     p.clickLevel = num (v, "clickLevel", 0.5f, 0.0f, 1.0f);
     p.switchQuantize = std::clamp ((int) v.getProperty ("switchQuantize", 0), 0, 2);
     p.recordQuantize = num (v, "recordQuantize", 1.0f, 0.0f, 1.0f);
-    p.overdub = (bool) v.getProperty ("overdub", false);
+    // saved as "extend" since looping became the default: an older project's "overdub" was almost always the old
+    // default (Extend), never picked, so it loops now too
+    p.overdub = ! (bool) v.getProperty ("extend", false);
     p.perform = (bool) v.getProperty ("perform", false);
     p.recordMode = std::clamp ((int) v.getProperty ("recordMode", 0), 0, 1);
     p.stepLength = std::clamp ((int) v.getProperty ("stepLength", 0), 0, 3);

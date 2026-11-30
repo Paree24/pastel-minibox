@@ -830,6 +830,25 @@ void SeqView::paintStepsView (juce::Graphics& g, Track& tr, DeviceProcessor& dev
             fb.hot (c, 6);
         }
     }
+    // a note from an earlier bar still ringing here: its tail from the bar line (and in Length, its end to drag on)
+    for (int s = first - 1; s >= 0 && ! octMode; --s)
+    {
+        const auto& st = tr.steps[(size_t) s];
+        if (st.noteCount == 0) continue;
+        const int end = s + stepgrid::lengthSteps (st) - first;   // steps of this bar it covers
+        if (end > 0)
+            for (int k = 0; k < st.noteCount; ++k)
+            {
+                const auto c = stepCell (rowRect (rowOf (stepgrid::placeOf (st.notes[k], sc).degree)), 0, steps, 6);
+                const float w = std::min (na.getRight(), c.getX() + pitch * std::min (end, steps) - 6) - c.getX();
+                g.setColour (colour.withAlpha (0.75f * 0.45f)); g.fillRoundedRectangle (c.withWidth (w), 6);
+                if (gridMode == 1 && k == 0 && end <= steps)
+                {
+                    g.setColour (col::bg.withAlpha (0.7f)); g.fillRoundedRectangle (c.getX() + w - 6, c.getY() + 5, 2.5f, c.getHeight() - 10, 1.2f);
+                }
+            }
+        break;   // only the nearest earlier note can still be sounding over this bar's start
+    }
     // the notes: on their row, a bar as long as they ring (Notes, Length), lit by accent / glide in those modes
     for (int i = 0; i < steps; ++i)
     {

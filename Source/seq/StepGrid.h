@@ -44,7 +44,7 @@ inline Place placeOf (int note, const Scale& sc)
 inline int noteAt (int degree, int octave, const Scale& sc)
 {
     degree = std::clamp (degree, 0, sc.degrees() - 1);
-    return std::clamp (12 * (octave + 1) + sc.root + sc.iv[(size_t) degree], 0, 127);
+    return std::clamp (12 * (octave + 1) + sc.root + sc.iv[(size_t) degree], Scales::kLowestNote, 127);
 }
 
 /** The step's octave: its lowest note's (−1: no note). */
@@ -92,12 +92,13 @@ inline void setOctave (Step& st, int octave, const Scale& sc)
     const int cur = octaveOf (st, sc);
     if (cur < 0) return;
     const int by = 12 * (std::clamp (octave, 0, kOctaves - 1) - cur);
-    for (int i = 0; i < st.noteCount; ++i) st.notes[i] = (uint8_t) std::clamp (st.notes[i] + by, 0, 127);
+    for (int i = 0; i < st.noteCount; ++i) st.notes[i] = (uint8_t) std::clamp (st.notes[i] + by, Scales::kLowestNote, 127);
 }
 
-/** Length in steps: 1 is the usual gate (¾ of the step); longer notes ring on to ¾ of their last step. */
+/** Length in steps: 1 is the usual gate (¾ of the step); a longer note holds to the end of its last step, so one
+    stretched across a bar reaches the bar line (as the step sheet's whole-step lengths do). */
 inline int lengthSteps (const Step& st) { return st.noteCount ? std::max (1, (st.maxLen() + 127) / 128) : 0; }
-inline void setLengthSteps (Step& st, int steps) { st.setLength (std::clamp (steps, 1, 64) * 128 - 32); }
+inline void setLengthSteps (Step& st, int steps) { steps = std::clamp (steps, 1, 64); st.setLength (steps == 1 ? 96 : steps * 128); }
 
 /** Every step an octave down / up (each one stays inside 0-8). */
 inline void shiftAll (Track& tr, int total, int dir, const Scale& sc)

@@ -62,7 +62,7 @@ void TopBar::paint (juce::Graphics& g)
     paint::text (g, "STEP", 372, 59, 8, Weight::Black, step ? col::record : col::faint, juce::Justification::horizontallyCentred);
     zone ({ 355, 13, 34, 34 }, "recstep", "Step record: each key or chord is written at the cursor, which then moves on (Ctrl+Shift+R)");
     paint::chevron (g, 395.5f, 31, 7, col::quiet, 'd');
-    zone ({ 389, 20, 13, 24 }, "recmenu", "Recording settings: Live / Step, Extend / Overdub, count-in, quantize, step length (Alt+R)");
+    zone ({ 389, 20, 13, 24 }, "recmenu", "Recording settings: Live / Step, Overdub / Extend, count-in, quantize, step length (Alt+R)");
     g.setColour (col::control); g.fillEllipse (420 - 18, 32 - 18, 36, 36);
     g.setColour (col::divider); g.drawEllipse (420 - 21, 32 - 21, 42, 42, 2.5f);
     if (playing)
@@ -254,7 +254,7 @@ std::unique_ptr<juce::Component> TopBar::createRecordingPanel()
             auto& p = ctx.engine.project();
             if (v < 0) { ctx.engine.toStart(); return; }
             if (r == 0) p.recordMode = v;
-            else if (p.recordMode == 0 && r == 1) p.overdub = v == 1;
+            else if (p.recordMode == 0 && r == 1) p.overdub = v == 0;
             else if (p.recordMode == 0 && r == 2) p.countIn = v == 1;
             else if (p.recordMode == 0 && r == 3) p.recordQuantize = kQuant[juce::jlimit (0, 3, v)];
             else if (r == 1) p.stepLength = juce::jlimit (0, 3, v);
@@ -266,7 +266,7 @@ std::unique_ptr<juce::Component> TopBar::createRecordingPanel()
         {
             const auto& p = ctx.engine.project();
             if (r == 0) return p.recordMode;
-            if (p.recordMode == 0) return r == 1 ? (int) p.overdub : r == 2 ? (int) p.countIn : quantIndex();
+            if (p.recordMode == 0) return r == 1 ? (p.overdub ? 0 : 1) : r == 2 ? (int) p.countIn : quantIndex();
             return r == 1 ? p.stepLength : 0;
         }
         bool keyPressed (const juce::KeyPress& k) override
@@ -303,11 +303,11 @@ std::unique_ptr<juce::Component> TopBar::createRecordingPanel()
             {
                 const char* labels[3] = { "Takes", "Count-in", "Quantize" };
                 for (int i = 0; i < 3; ++i) { paint::text (g, labels[i], 16, 88 + i * 44 + 19, 12, Weight::Bold, col::quiet); ys.push_back (88 + i * 44.0f); }
-                seg (1, { 110, 88, w, 28 }, { "Extend", "Overdub" }, (int) p.overdub, 11);
+                seg (1, { 110, 88, w, 28 }, { "Overdub", "Extend" }, p.overdub ? 0 : 1, 11);
                 seg (2, { 110, 132, w, 28 }, { "Off", "1 bar" }, (int) p.countIn, 11);
                 seg (3, { 110, 176, w, 28 }, { "Off", "50%", "75%", "100%" }, quantIndex(), 11);
-                paint::text (g, "Extend: the pattern grows while you record (1, 2, 4 ... bars)", 16, getHeight() - 40.0f, 10, Weight::Bold, col::faint);
-                paint::text (g, "Overdub: the pattern loops and layers", 16, getHeight() - 22.0f, 10, Weight::Bold, col::faint);
+                paint::text (g, "Overdub: the pattern loops and layers", 16, getHeight() - 40.0f, 10, Weight::Bold, col::faint);
+                paint::text (g, "Extend: the pattern grows while you record (1, 2, 4 ... bars)", 16, getHeight() - 22.0f, 10, Weight::Bold, col::faint);
             }
             else
             {

@@ -66,7 +66,7 @@ public:
 private:
     AppContext& ctx;
     juce::String shownKey;
-    juce::Rectangle<float> backR, pillR, presetR, prevR, nextR, saveR, compareR, moreR, engineR;
+    juce::Rectangle<float> backR, pillR, presetR, prevR, nextR, saveR, diceR, compareR, moreR, engineR;
     std::array<juce::Rectangle<float>, kTracks> dotR;
     Feedback fb { *this };
 };

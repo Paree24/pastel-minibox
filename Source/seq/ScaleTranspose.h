@@ -24,9 +24,9 @@ inline int note (int n, int fromRoot, const std::vector<int>& fromIv, int toRoot
         size_t deg = 0;
         for (size_t i = 0; i < fromIv.size(); ++i) if (fromIv[i] <= pc) deg = i;
         const int extra = pc - fromIv[deg];
-        return std::clamp (fromRoot + shift + oct * 12 + toIv[deg] + extra, 0, 127);
+        return std::clamp (fromRoot + shift + oct * 12 + toIv[deg] + extra, Scales::kLowestNote, 127);
     }
-    return std::clamp (Scales::snapNote (std::clamp (n + shift, 0, 127), toRoot, toIv, 0), 0, 127);
+    return std::clamp (Scales::snapNote (std::clamp (n + shift, Scales::kLowestNote, 127), toRoot, toIv, 0), Scales::kLowestNote, 127);
 }
 
 /** Every melodic note of the project (steps and clips; `isDrum (pattern, track)` tracks are left alone). */

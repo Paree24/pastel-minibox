@@ -174,7 +174,9 @@ void Engine::endTake()
 {
     if (! takeOpen) return;
     takeOpen = false;
+    applyRecorded();   // the take's last notes, still on their way from the audio thread
     const ScopedEdit edit (*this);
+    shiftTakeToStart();
     {
         // a knob's locks after its last move hold where it was left (latch), not the value from before the take
         auto& pt = proj.patterns[(size_t) takePattern];
@@ -248,6 +250,50 @@ void Engine::endTake()
         }
         pt.lengthBars = bars;
     }
+}
+
+/** Extend: the pattern grows while a take plays on, so a take whose first note came after the pattern's end (struck
+    late in the last bar, or once it had come round) starts in a bar it grew. When the track held nothing before the
+    take, its notes move back by whole pattern lengths to start in the first pass: the grown bars repeat the pattern,
+    so they keep their timing against the other tracks. */
+void Engine::shiftTakeToStart()
+{
+    if (proj.overdub) return;
+    const int pat = takePattern;
+    auto& pt = proj.patterns[(size_t) pat];
+    const int startBars = std::max (1, takeStartBars[(size_t) pat]);
+    if (pt.lengthBars <= startBars) return;
+    const int spb = proj.stepsPerBar (pat), stT = proj.stepTicks (pat), spanSteps = startBars * spb, span = spanSteps * stT;
+    int moved = 0;
+    for (int t = 0; t < kTracks; ++t)
+    {
+        const auto& before = takeBefore[(size_t) t];
+        auto& tr = pt.slots[(size_t) t].track;
+        if (before.hasStepNotes() || ! before.clip.empty()) continue;   // the track had notes: the take stays where it was played
+        bool hits = false;
+        for (auto& l : before.lanes) for (auto& d : l) hits = hits || d.on;
+        if (hits) continue;
+        if (tr.pianoRoll && ! tr.clip.empty())
+        {
+            int first = std::numeric_limits<int>::max();
+            for (auto& n : tr.clip) first = std::min (first, n.start);
+            const int k = first / span;
+            if (k > 0) { for (auto& n : tr.clip) n.start -= k * span; moved = std::max (moved, k * spanSteps); }
+        }
+        else if (! tr.pianoRoll)
+        {
+            int first = kMaxSteps;
+            for (auto& l : tr.lanes) for (int s = 0; s < (int) l.size(); ++s) if (l[(size_t) s].on) { first = std::min (first, s); break; }
+            const int k = first < kMaxSteps ? first / spanSteps : 0;
+            if (k > 0)
+            {
+                for (auto& l : tr.lanes)
+                    for (int s = 0; s + k * spanSteps < (int) l.size(); ++s) { l[(size_t) s] = l[(size_t) (s + k * spanSteps)]; l[(size_t) (s + k * spanSteps)].clear(); }
+                moved = std::max (moved, k * spanSteps);
+            }
+        }
+    }
+    if (moved > 0) { const int last = takeLastStep.load(); if (last >= 0) takeLastStep = std::max (0, last - moved); }
 }
 
 void Engine::setRecord (bool on)

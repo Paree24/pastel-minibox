@@ -330,6 +330,7 @@ private:
     std::atomic<bool> takeOpen { false };
     void beginTake();   // message thread: record armed and playing (Play with record on, or record on while playing)
     void endTake();     // message thread: Stop or record off; trims what the take grew
+    void shiftTakeToStart();   // Extend: a take on an empty track that began in bars it grew moves back to bar 1
     std::atomic<int> recordTake { 0 };   // counts record-on presses (a new take replaces again)
     double clickPhase = 0.0;
     double hostBpm = 120.0, hostBeat = 0.0;

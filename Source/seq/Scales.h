@@ -9,6 +9,9 @@
 // scale lock / chord mode / arp. The "Custom" placeholder entry is dropped (no user scales here).
 namespace mb::Scales
 {
+    /** The lowest note anywhere (C0: middle C is C4 = 60), on every range, row and clamp the sequencer has. */
+    constexpr int kLowestNote = 12;
+
     struct ScaleDef
     {
         std::string name;

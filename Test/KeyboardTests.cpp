@@ -133,6 +133,7 @@ MB_TEST (app_live_record_two_chords)
 {
     Engine e;
     e.prepare (48000.0, 512);
+    e.project().overdub = false;   // Extend
     e.setDevice (0, 1, createDevice (DeviceType::Poly));
     e.setDevice (0, 0, createDevice (DeviceType::Drums));
     e.project().patterns[0].slots[0].track.lanes[0][0].on = true;

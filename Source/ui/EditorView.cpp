@@ -504,6 +504,9 @@ void EditorHeader::paint (juce::Graphics& g)
     saveR = { px + 430, y + 8, 36, 36 };
     g.setColour (col::control); g.fillEllipse (saveR);
     paint::saveIcon (g, px + 448, y + 26, 14, col::quiet);
+    // Randomize: a new sound in the device's style (the Wavetable has its own, with a scope, in its macro band)
+    diceR = d->type() == DeviceType::Wavetable ? juce::Rectangle<float>() : juce::Rectangle<float> (px + 474, y + 8, 36, 36);
+    if (! diceR.isEmpty()) { g.setColour (col::control); g.fillEllipse (diceR); paint::diceIcon (g, diceR.getCentreX(), diceR.getCentreY(), 14, col::quiet); }
     const float cw = paint::pill (g, W - M - 46, y + 10, "Compare", 12, comparing ? col::pattern : col::control, comparing ? col::bg : col::quiet,
                                   32, 12, Weight::Bold, false, juce::Justification::right);
     compareR = { W - M - 46 - cw, y + 10, cw, 32 };
@@ -515,7 +518,7 @@ void EditorHeader::paint (juce::Graphics& g)
     fb.hot (pillR, 16);
     for (int i = 0; i < kTracks && ! plugin; ++i) fb.hot (dotR[(size_t) i], 9);
     if (! engineR.isEmpty()) fb.hot (engineR, 16);
-    fb.hot (prevR, 18); fb.hot (nextR, 18); fb.hot (presetR.reduced (40, 0), 4); fb.hot (saveR, 18); fb.hot (compareR, 16); fb.hot (moreR, 16);
+    fb.hot (prevR, 18); fb.hot (nextR, 18); fb.hot (presetR.reduced (40, 0), 4); fb.hot (saveR, 18); if (! diceR.isEmpty()) fb.hot (diceR, 18); fb.hot (compareR, 16); fb.hot (moreR, 16);
     fb.paint (g);
 }
 
@@ -540,6 +543,13 @@ void EditorHeader::mouseUp (const juce::MouseEvent& e)
     if (nextR.contains (p)) { presetActions::step (ctx, *d, 1); repaint(); return; }
     if (presetR.contains (p)) { if (ctx.showPresetBrowser) ctx.showPresetBrowser (d, this); return; }
     if (saveR.contains (p)) { if (ctx.showPresetBrowser) ctx.showPresetBrowser (d, this); return; }   // naming and saving happen in the browser
+    if (! diceR.isEmpty() && diceR.contains (p))
+    {
+        presets::randomize (*d, (uint32_t) juce::Random::getSystemRandom().nextInt());
+        ctx.markDirty();
+        repaint();
+        return;
+    }
     if (compareR.contains (p)) { presetActions::toggleCompare (ctx, *d); repaint(); return; }
     if (moreR.contains (p)) presetActions::showDeviceMenu (ctx, *d, this, ctx.focusPattern(), ctx.focusTrack());
 }

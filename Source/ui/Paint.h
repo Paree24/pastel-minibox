@@ -38,6 +38,7 @@ void minus (G&, float cx, float cy, float size, juce::Colour, float sw = 2.0f);
 void metronome (G&, float cx, float cy, float size, juce::Colour);
 void openIcon (G&, float cx, float cy, float size, juce::Colour);
 void saveIcon (G&, float cx, float cy, float size, juce::Colour);
+void diceIcon (G&, float cx, float cy, float size, juce::Colour);
 void newIcon (G&, float cx, float cy, float size, juce::Colour);
 void folderIcon (G&, float cx, float cy, float size, juce::Colour);
 void exportIcon (G&, float cx, float cy, float size, juce::Colour);

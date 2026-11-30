@@ -206,8 +206,10 @@ EditorSpec wavetable (const DeviceProcessor& d, int sel)
     auto oscA = S ("Osc A", { K ("oscAPos", "Position"), K ("oscAOct", "Octave"), K ("oscASemi", "Semi"), K ("oscAFine", "Fine"), K ("oscAPhase", "Phase"),
                               K ("oscALevel", "Level") }, {}, V (VK::Wavetable, { "oscATable", "oscAPos" }), 1.3f);
     oscA.menuId = "oscATable";
-    auto oscB = S ("Osc B", { K ("oscBPos", "Position"), K ("oscBOct", "Octave"), K ("oscBSemi", "Semi"), K ("oscBFine", "Fine"), K ("oscBPhase", "Phase"),
-                              K ("oscBMod", modLabel), K ("oscBLevel", "Level") }, "oscBMode", V (VK::Wavetable, { "oscBTable", "oscBPos" }), 1.3f);
+    // the mode (Off, Sync, FM, Ring) is a stepped knob beside the amount it sets: a row of buttons took the drawing's room
+    auto oscB = S ("Osc B", { K ("oscBPos", "Position"), K ("oscBMode", "Mode"), K ("oscBMod", modLabel), K ("oscBLevel", "Level"),
+                              K ("oscBOct", "Octave"), K ("oscBSemi", "Semi"), K ("oscBFine", "Fine"), K ("oscBPhase", "Phase") },
+                   {}, V (VK::Wavetable, { "oscBTable", "oscBPos" }), 1.3f);
     oscB.menuId = "oscBTable";
     std::vector<juce::String> slotIds;
     for (int s = 1; s <= 8; ++s) for (auto f : { "Src", "Dst", "Amt" }) slotIds.push_back ("mod" + juce::String (s) + f);
