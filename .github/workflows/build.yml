@@ -15,7 +15,7 @@ jobs:
         include:
           - os: ubuntu-24.04
             label: Linux
-          - os: macos-14
+          - os: macos-15
             label: macOS
           - os: windows-2022
             label: Windows
@@ -61,14 +61,21 @@ jobs:
         run: cmake --build build --config Release
 
       # the suite also loads the built VST3 (HostCheck) and drives the real window, so Linux runs it under Xvfb
-      # with no window manager the EWMH atoms don't exist, and JUCE 8.0.6 then sets a borderless window's (a popup
-      # menu's) type with atom 0, which X rejects (BadAtom) and the suite dies: xprop interns them first
+      # with no window manager many window-manager atoms don't exist yet, and JUCE 8.0.6 looks them up once at start
+      # "only if they exist": WM_PROTOCOLS (written on every window) and _NET_WM_WINDOW_TYPE (a popup menu's) then
+      # come back as 0, X rejects the property (BadAtom) and the suite dies. Each xprop below creates one first.
       - name: Self-test (Linux, under Xvfb)
         if: runner.os == 'Linux'
-        run: >
-          xvfb-run -a sh -c 'xprop -root -f _NET_WM_WINDOW_TYPE 32a -set _NET_WM_WINDOW_TYPE _NET_WM_WINDOW_TYPE_NORMAL
-          && xprop -root -f _NET_WM_STATE 32a -set _NET_WM_STATE _NET_WM_STATE_HIDDEN
-          && ./build/MiniboxTests_artefacts/Release/MiniboxTests'
+        run: |
+          cat > atoms.sh <<'SH'
+          for a in WM_PROTOCOLS WM_TAKE_FOCUS WM_DELETE_WINDOW WM_CHANGE_STATE WM_STATE _NET_WM_PING \
+                   _NET_WM_WINDOW_TYPE _NET_WM_WINDOW_TYPE_NORMAL _NET_WM_WINDOW_TYPE_COMBO \
+                   _NET_WM_STATE _NET_WM_STATE_HIDDEN _MOTIF_WM_HINTS _NET_WM_ALLOWED_ACTIONS; do
+            xprop -root -f "$a" 8s -set "$a" x
+          done
+          exec ./build/MiniboxTests_artefacts/Release/MiniboxTests
+          SH
+          xvfb-run -a sh atoms.sh
 
       - name: Self-test (macOS)
         if: runner.os == 'macOS'

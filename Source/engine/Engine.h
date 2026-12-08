@@ -33,6 +33,7 @@ public:
     void enter() const noexcept { pthread_mutex_lock (&m); }
     void exit() const noexcept { pthread_mutex_unlock (&m); }
    #else
+    AudioLock() = default;   // JUCE_DECLARE_NON_COPYABLE below removes the implicit one
     void enter() const noexcept { cs.enter(); }
     void exit() const noexcept { cs.exit(); }
    #endif
