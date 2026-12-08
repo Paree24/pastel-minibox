@@ -129,8 +129,13 @@ MB_TEST (eco_tier_costs_less)
     };
     float fullPeak = 0, ecoPeak = 0;
     run (false, fullPeak);   // warm up caches
-    const double full = run (false, fullPeak);
-    const double ecoT = run (true, ecoPeak);
+    // best of 3, interleaved: a shared CI machine stalls now and then, and one stall in a single timing decided the test
+    double full = 1e30, ecoT = 1e30;
+    for (int rep = 0; rep < 3; ++rep)
+    {
+        full = std::min (full, run (false, fullPeak));
+        ecoT = std::min (ecoT, run (true, ecoPeak));
+    }
     qualitySetting() = (int) Quality::Full;
     std::printf ("    full %.0f ms, eco %.0f ms (%.0f %%)\n", full, ecoT, 100.0 * ecoT / full);
     ctx.check (ecoT < 0.8 * full, "Eco costs at least 20 % less (" + juce::String (100.0 * ecoT / full, 0) + " % of Full)");
