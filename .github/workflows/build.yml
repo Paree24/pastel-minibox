@@ -75,7 +75,7 @@ jobs:
           done
           exec ./build/MiniboxTests_artefacts/Release/MiniboxTests
           SH
-          xvfb-run -a sh atoms.sh
+          xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" sh atoms.sh
 
       - name: Self-test (macOS)
         if: runner.os == 'macOS'

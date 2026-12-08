@@ -176,7 +176,7 @@ void TopBar::paint (juce::Graphics& g)
     }
     g.setColour (col::control); g.fillEllipse (W - 40 - 16, 32 - 16, 32, 32);
     paint::dots (g, W - 40, 32, col::quiet);
-    zone ({ W - 56, 16, 32, 32 }, "menu", "Settings");
+    zone ({ (float) (W - 56), 16, 32, 32 }, "menu", "Settings");
     for (auto& z : zones)
         if (const auto t = learnTarget (z.id); t.isNotEmpty()) paintLearn (g, z.r.expanded (3), t, std::min (z.r.getHeight() / 2 + 3, 12.0f));
     fb.paint (g);

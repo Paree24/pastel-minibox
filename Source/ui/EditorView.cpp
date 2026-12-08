@@ -510,7 +510,7 @@ void EditorHeader::paint (juce::Graphics& g)
     const float cw = paint::pill (g, W - M - 46, y + 10, "Compare", 12, comparing ? col::pattern : col::control, comparing ? col::bg : col::quiet,
                                   32, 12, Weight::Bold, false, juce::Justification::right);
     compareR = { W - M - 46 - cw, y + 10, cw, 32 };
-    moreR = { W - M - 34, y + 10, 32, 32 };
+    moreR = { (float) (W - M - 34), y + 10, 32, 32 };
     g.setColour (col::control); g.fillEllipse (moreR);
     paint::dots (g, W - M - 18, y + 26, col::quiet);
     fb.begin();

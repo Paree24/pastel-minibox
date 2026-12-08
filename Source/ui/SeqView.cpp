@@ -287,7 +287,7 @@ R SeqView::rollArea() const
     // a clip has one velocity lane under it; steps viewed as a roll keep their four step lanes
     const bool clip = const_cast<SeqView*> (this)->track (ctx.focusTrack()).pianoRoll;
     const float lanesH = clip ? 90.0f + 6 : 4 * 40.0f;
-    return { M + 16 + 64 + 8, kDetailY + 56, W - 2 * M - 32 - 64 - 8, dh - 56 - lanesH - 24 };
+    return { M + 16 + 64 + 8, kDetailY + 56, (float) (W - 2 * M - 32 - 64 - 8), dh - 56 - lanesH - 24 };
 }
 
 R SeqView::laneArea (int lane) const
@@ -298,7 +298,7 @@ R SeqView::laneArea (int lane) const
 
 // the step grid (under its mode tabs), then the lanes: velocity, chance, ratchet, condition, lock (lane 1, the gate,
 // is the grid's Length now; accent and slide its Accent and Glide)
-R SeqView::notesArea() const { return { M + 16 + 108, kDetailY + 92, W - 2 * M - 32 - 108, 180 }; }
+R SeqView::notesArea() const { return { M + 16 + 108, kDetailY + 92, (float) (W - 2 * M - 32 - 108), 180 }; }
 R SeqView::stepLaneArea (int lane) const
 {
     if (lane == 1) return {};
