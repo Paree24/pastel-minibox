@@ -161,5 +161,10 @@ jobs:
               ./install.sh            # --vst3-only, --standalone-only, --uninstall
           EOF
           TAG="auto-build-${{ github.run_number }}"
-          gh release create "$TAG" --repo "${{ github.repository }}" \
-            --title "Auto build $TAG" --notes-file notes.md "${files[@]}"
+          # a re-run (e.g. of a macOS job GitHub never started) adds its files to the release the first attempt made
+          if gh release view "$TAG" --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            gh release upload "$TAG" --repo "${{ github.repository }}" --clobber "${files[@]}"
+          else
+            gh release create "$TAG" --repo "${{ github.repository }}" \
+              --title "Auto build $TAG" --notes-file notes.md "${files[@]}"
+          fi
