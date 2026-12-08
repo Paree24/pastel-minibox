@@ -1,6 +1,8 @@
 #pragma once
 #include "MasterInsert.h"
-#include "dsp/Effects.h"
+// relative to this folder: MSVC also searches the folders of the files that include this one, and from
+// efx/MasterFx.cpp "dsp/Effects.h" would be the EFX Grid copy (efx/dsp/Effects.h)
+#include "../dsp/Effects.h"
 #include "model/Project.h"
 #include <atomic>
 

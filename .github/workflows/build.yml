@@ -29,7 +29,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build git pkg-config \
-            ccache xvfb libasound2-dev libx11-dev libxcomposite-dev libxcursor-dev \
+            ccache xvfb x11-utils libasound2-dev libx11-dev libxcomposite-dev libxcursor-dev \
             libxinerama-dev libxrandr-dev libfreetype6-dev libfontconfig1-dev \
             libcurl4-openssl-dev libwebkit2gtk-4.1-dev
 
@@ -61,9 +61,14 @@ jobs:
         run: cmake --build build --config Release
 
       # the suite also loads the built VST3 (HostCheck) and drives the real window, so Linux runs it under Xvfb
+      # with no window manager the EWMH atoms don't exist, and JUCE 8.0.6 then sets a borderless window's (a popup
+      # menu's) type with atom 0, which X rejects (BadAtom) and the suite dies: xprop interns them first
       - name: Self-test (Linux, under Xvfb)
         if: runner.os == 'Linux'
-        run: xvfb-run -a ./build/MiniboxTests_artefacts/Release/MiniboxTests
+        run: >
+          xvfb-run -a sh -c 'xprop -root -f _NET_WM_WINDOW_TYPE 32a -set _NET_WM_WINDOW_TYPE _NET_WM_WINDOW_TYPE_NORMAL
+          && xprop -root -f _NET_WM_STATE 32a -set _NET_WM_STATE _NET_WM_STATE_HIDDEN
+          && ./build/MiniboxTests_artefacts/Release/MiniboxTests'
 
       - name: Self-test (macOS)
         if: runner.os == 'macOS'
